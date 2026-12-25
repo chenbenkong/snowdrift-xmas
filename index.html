@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#07101c">
+<meta name="description" content="雪夜狂飙 · 圣诞特别版 —— 浏览器 3D 圣诞雪夜竞速游戏，全中文界面，可调画质，使用 DeepSeek V4.1 Flash 开发。">
+<title>雪夜狂飙 · 圣诞特别版</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1a2c'/%3E%3Cpath d='M32 8l12 18H37l10 14H39l12 16H13l12-16H14l10-14H19z' fill='%232e8f5b'/%3E%3Crect x='29' y='54' width='6' height='5' fill='%237a4a22'/%3E%3Ccircle cx='32' cy='8' r='4' fill='%23ffd24a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="view" aria-label="雪夜狂飙 3D 赛道"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="flash" aria-hidden="true"></div>
+
+  <!-- 加载画面 -->
+  <div id="loading" role="status" aria-live="polite">
+    <div class="loading-box">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="64" height="64"><path d="M32 6l13 20H37l11 15H40l12 17H12l12-17H15l11-15H19z" fill="#2e8f5b"/><path d="M32 6l13 20H37l4 5H24l-5-5H19z" fill="#3fae70"/><rect x="28" y="58" width="8" height="6" rx="1.5" fill="#8a5a2b"/><circle cx="32" cy="6" r="4" fill="#ffd24a"/><circle cx="22" cy="28" r="2" fill="#ff5a5a"/><circle cx="42" cy="41" r="2" fill="#ffd24a"/></svg>
+      </div>
+      <h1 class="loading-title">雪夜狂飙</h1>
+      <p class="loading-sub">圣诞特别版</p>
+      <div class="loading-bar"><i id="loadingFill"></i></div>
+      <p id="loadingText">正在唤醒雪夜引擎…</p>
+    </div>
+  </div>
+
+  <!-- 主菜单 -->
+  <section id="menu" class="screen" hidden>
+    <div class="menu-top">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">★</span>
+        <div>
+          <h1>雪夜狂飙</h1>
+          <p>圣诞特别版 · 雪镇环道</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btnSound" class="icon-btn" title="音效开关" aria-label="音效开关">
+          <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+        </button>
+        <button id="btnFullscreen" class="icon-btn" title="全屏" aria-label="全屏">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+        <button id="btnHelp" class="icon-btn" title="玩法说明" aria-label="玩法说明">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7M12 17v.2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="menu-main">
+      <div class="panel menu-panel">
+        <div class="tabs" role="tablist" aria-label="游戏模式">
+          <button class="tab is-active" data-mode="race" role="tab" aria-selected="true">环道竞速</button>
+          <button class="tab" data-mode="free" role="tab" aria-selected="false">自由漂移</button>
+        </div>
+        <p id="modeDesc" class="mode-desc">与三位圣诞对手同场竞速，三圈定胜负。</p>
+
+        <div class="field">
+          <label>选择赛道</label>
+          <div id="trackPicker" class="picker" role="group" aria-label="选择赛道"></div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="selQuality">画质</label>
+            <select id="selQuality" aria-label="画质">
+              <option value="low">流畅（低画质）</option>
+              <option value="medium" selected>均衡（中画质）</option>
+              <option value="high">精致（高画质）</option>
+              <option value="ultra">极致（超高画质）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="selAssist">驾驶辅助</label>
+            <select id="selAssist" aria-label="驾驶辅助">
+              <option value="on" selected>智能辅助（推荐）</option>
+              <option value="off">硬核操控</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel-note" id="qualityNote">均衡：约 1280 宽渲染，开启阴影与雪花。</div>
+
+        <button id="btnStart" class="btn primary big">
+          <span>开始比赛</span>
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        </button>
+
+        <div class="best-row">
+          <span>本赛道最佳：</span><b id="bestTime">暂无纪录</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-foot">
+      <div class="keys-hint">
+        <span><kbd>W</kbd><kbd>↑</kbd> 油门</span>
+        <span><kbd>S</kbd><kbd>↓</kbd> 刹车</span>
+        <span><kbd>A</kbd><kbd>D</kbd> 转向</span>
+        <span><kbd>空格</kbd> 漂移</span>
+        <span><kbd>Shift</kbd> 氮气</span>
+        <span><kbd>R</kbd> 复位</span>
+        <span><kbd>Esc</kbd> 暂停</span>
+      </div>
+      <div class="credit">使用 DeepSeek V4.1 Flash 开发</div>
+    </div>
+  </section>
+
+  <!-- 比赛界面 -->
+  <section id="hud" class="screen" hidden aria-label="比赛信息">
+    <div class="hud-top">
+      <div class="hud-rank">
+        <div class="rank-badge"><b id="hudRank">1</b><span id="hudRankTotal">/ 4</span></div>
+        <div class="lap-info">
+          <strong id="hudLap">第 1 / 3 圈</strong>
+          <small id="hudCheckpoint">检查点 0 / 4</small>
+        </div>
+      </div>
+      <div class="hud-time">
+        <b id="hudTimer">00:00.000</b>
+        <small id="hudBest">最佳单圈 --:--.---</small>
+      </div>
+      <div class="hud-right">
+        <div class="lap-chips" id="lapChips" aria-label="各圈用时"></div>
+      </div>
+    </div>
+
+    <div id="hudCountdown" class="countdown" hidden></div>
+    <div id="hudEvent" class="hud-event" hidden></div>
+    <div id="hudWrong" class="hud-wrong" hidden>逆行！请掉头</div>
+
+    <div class="hud-bottom">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="200" height="200" aria-label="小地图"></canvas>
+      </div>
+      <div class="speedo">
+        <div class="speedo-row">
+          <div class="nitro-box">
+            <span class="nitro-label">氮气</span>
+            <div class="nitro-bar"><i id="hudNitro"></i></div>
+            <small id="hudNitroHint">蓄满后按 Shift 喷射</small>
+          </div>
+          <div class="speed-read">
+            <b id="hudSpeed">0</b><span>公里/时</span>
+          </div>
+        </div>
+        <div class="speedo-sub">
+          <span id="hudDrift">漂移</span>
+          <span id="hudSurface">雪地</span>
+          <span id="hudCombo"></span>
+        </div>
+      </div>
+    </div>
+    <div class="hud-hint" id="hudHint">按住 <kbd>W</kbd> 或 <kbd>↑</kbd> 起步</div>
+  </section>
+
+  <!-- 暂停菜单 -->
+  <section id="pause" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="panel modal-panel">
+      <h2 id="pauseTitle">已暂停</h2>
+      <div class="field-row">
+        <div class="field">
+          <label for="pauseQuality">画质</label>
+          <select id="pauseQuality" aria-label="暂停时调整画质">
+            <option value="low">流畅（低画质）</option>
+            <option value="medium">均衡（中画质）</option>
+            <option value="high">精致（高画质）</option>
+            <option value="ultra">极致（超高画质）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pauseAssist">驾驶辅助</label>
+          <select id="pauseAssist" aria-label="暂停时调整驾驶辅助">
+            <option value="on">智能辅助（推荐）</option>
+            <option value="off">硬核操控</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pauseVolume">音量 <b id="pauseVolumeVal">70%</b></label>
+        <input id="pauseVolume" type="range" min="0" max="100" value="70">
+      </div>
+      <div class="field">
+        <label for="pauseSens">转向灵敏度 <b id="pauseSensVal">100%</b></label>
+        <input id="pauseSens" type="range" min="60" max="160" value="100">
+      </div>
+      <div class="panel-note" id="pauseNote">调整画质会立即生效，无需重新开始。</div>
+      <div class="modal-actions">
+        <button id="btnResume" class="btn primary">继续比赛</button>
+        <button id="btnRestart" class="btn">重新开始</button>
+        <button id="btnQuit" class="btn ghost">返回主菜单</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结算界面 -->
+  <section id="result" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="panel modal-panel result-panel">
+      <div class="result-star" id="resultStar">★</div>
+      <h2 id="resultTitle">完赛</h2>
+      <p id="resultSub">雪夜环道 · 环道竞速</p>
+      <div class="result-grid">
+        <div><span>名次</span><b id="resultRank">第 1 名</b></div>
+        <div><span>总用时</span><b id="resultTime">00:00.000</b></div>
+        <div><span>最快单圈</span><b id="resultBest">00:00.000</b></div>
+        <div><span>最佳纪录</span><b id="resultRecord">--</b></div>
+      </div>
+      <div id="resultLaps" class="result-laps"></div>
+      <div class="modal-actions">
+        <button id="btnAgain" class="btn primary">再来一局</button>
+        <button id="btnResultMenu" class="btn ghost">返回主菜单</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 帮助 -->
+  <section id="help" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="panel modal-panel help-panel">
+      <h2 id="helpTitle">玩法说明</h2>
+      <div class="help-grid">
+        <div>
+          <h3>操作</h3>
+          <ul>
+            <li><kbd>W</kbd> / <kbd>↑</kbd>：油门</li>
+            <li><kbd>S</kbd> / <kbd>↓</kbd>：刹车 / 倒车</li>
+            <li><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd>：转向</li>
+            <li><kbd>空格</kbd>：漂移（可同时转向）</li>
+            <li><kbd>Shift</kbd>：释放氮气加速</li>
+            <li><kbd>R</kbd>：回到赛道</li>
+            <li><kbd>Esc</kbd> / <kbd>P</kbd>：暂停</li>
+          </ul>
+          <p class="help-tip">触屏设备会自动显示方向按钮、油门、刹车、漂移与氮气按钮。</p>
+        </div>
+        <div>
+          <h3>技巧</h3>
+          <ul>
+            <li>漂移时持续积攒氮气，松开空格即可获得爆发。</li>
+            <li>压过路边的金色礼物盒，获得短暂加速。</li>
+            <li>雪地抓地力低，入弯前提前减速更稳。</li>
+            <li>沿着检查点方向行驶，逆行会被提示掉头。</li>
+            <li>画质越低越流畅，卡顿时可在暂停菜单降低画质。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnHelpClose" class="btn primary">知道了</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 触屏控制 -->
+  <div id="touch" hidden aria-hidden="true">
+    <div class="touch-left">
+      <button data-key="left" aria-label="向左转">◀</button>
+      <button data-key="right" aria-label="向右转">▶</button>
+    </div>
+    <div class="touch-right">
+      <button data-key="drift" class="t-drift" aria-label="漂移">漂移</button>
+      <button data-key="nitro" class="t-nitro" aria-label="氮气">氮气</button>
+      <button data-key="brake" class="t-brake" aria-label="刹车">刹车</button>
+      <button data-key="gas" class="t-gas" aria-label="油门">油门</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="js/three.min.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/car.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
